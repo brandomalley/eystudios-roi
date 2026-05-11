@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EYStudios × EPM — Partnership ROI Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    .top-bar {
+      background: #1a1a2e;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .top-bar .brand { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: 0.05em; }
+    .top-bar .brand span { color: #6ee7b7; }
+    .top-bar .tag { background: #334155; color: #94a3b8; font-size: 11px; padding: 4px 10px; border-radius: 20px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .page-title { text-align: center; padding: 32px 20px 20px; }
+    .page-title h1 { font-size: 24px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+    .page-title p  { font-size: 14px; color: #6b7280; }
+
+    .main { max-width: 1060px; margin: 0 auto; padding: 0 20px 60px; }
+
+    /* ── PANELS ── */
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media(max-width: 680px) { .panels { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    }
+    .panel h2 {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #94a3b8;
+      margin-bottom: 18px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px;
+    }
+
+    .field { margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+
+    /* Label row: text on left, editable box on right */
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #374151;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    /* Editable value box next to slider labels */
+    .val-box {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .val-input {
+      width: 52px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #1a1a2e;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 6px;
+      text-align: center;
+      outline: none;
+      transition: border-color .15s;
+      -moz-appearance: textfield;
+    }
+    .val-input::-webkit-inner-spin-button,
+    .val-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .val-input:focus { border-color: #6366f1; background: #fff; }
+    .val-suffix { font-size: 13px; color: #6b7280; font-weight: 600; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #6366f1;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    /* Dollar inputs (avg project, avg retainer, EPM retainer) */
+    .dollar-row { display: flex; align-items: center; gap: 8px; }
+    .dollar-row .sym { font-size: 14px; color: #9ca3af; font-weight: 600; }
+    .dollar-input {
+      width: 100%;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .dollar-input:focus { border-color: #6366f1; }
+
+    /* ── CALLOUT ── */
+    .breakeven-callout {
+      background: #fff; border: 2px solid #e2e8f0; border-radius: 12px;
+      padding: 16px 22px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 14px;
+      transition: border-color .3s;
+    }
+    .breakeven-callout .icon { font-size: 28px; flex-shrink: 0; }
+    .breakeven-callout .text { font-size: 14px; color: #374151; line-height: 1.6; }
+    .breakeven-callout .text strong { color: #1a1a2e; }
+
+    /* ── SUMMARY ── */
+    .summary-row { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; margin-bottom: 20px; }
+    @media(max-width: 750px) { .summary-row { grid-template-columns: repeat(3,1fr); } }
+
+    .summary-card {
+      background: #fff; border-radius: 12px; padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07); border-top: 3px solid #e2e8f0;
+    }
+    .summary-card .lbl { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .summary-card .amt { font-size: 20px; font-weight: 800; color: #1a1a2e; }
+    .summary-card .sub { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+
+    .card-revenue { border-top-color: #6366f1; }
+    .card-profit  { border-top-color: #0ea5e9; }
+    .card-cost    { border-top-color: #f59e0b; }
+    .card-net-pos { border-top-color: #10b981; }
+    .card-net-neg { border-top-color: #ef4444; }
+    .card-net-pos .amt { color: #059669; }
+    .card-net-neg .amt { color: #dc2626; }
+
+    /* ── TABLE ── */
+    .table-wrap {
+      background: #fff; border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      overflow: hidden; margin-bottom: 24px;
+    }
+    .table-wrap h2 {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #94a3b8; padding: 18px 24px 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #f8fafc; padding: 11px 16px; text-align: right;
+      font-size: 11px; font-weight: 700; color: #94a3b8;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      white-space: nowrap; border-bottom: 1px solid #e2e8f0;
+    }
+    thead th:first-child { text-align: left; }
+    tbody td { padding: 14px 16px; text-align: right; border-bottom: 1px solid #f8fafc; color: #374151; white-space: nowrap; }
+    tbody td:first-child { text-align: left; }
+    tbody tr:hover { background: #fafafa; }
+
+    .q-label { display: inline-flex; align-items: center; gap: 8px; }
+    .q-badge { display: inline-block; font-weight: 800; font-size: 13px; border-radius: 8px; padding: 3px 12px; color: #fff; }
+    .q1 { background: #6366f1; } .q2 { background: #0ea5e9; }
+    .q3 { background: #10b981; } .q4 { background: #f59e0b; }
+
+    .be-badge { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
+
+    .row-pos { background: #f0fdf4; }
+    .row-neg { background: #fff; }
+    .row-be  { background: #fff7ed; }
+    .net-pos { color: #059669; font-weight: 700; }
+    .net-neg { color: #dc2626; font-weight: 600; }
+    .net-be  { color: #d97706; font-weight: 700; }
+
+    .totals-row { background: #f8fafc; border-top: 2px solid #e2e8f0; }
+    .totals-row td { font-weight: 700; color: #1a1a2e; padding: 14px 16px; }
+
+    .footer-note { text-align: center; font-size: 12px; color: #9ca3af; line-height: 1.8; }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="brand">EYStudios <span>×</span> EPM Collaborative</div>
+  <div class="tag">Partnership ROI Calculator</div>
+</div>
+
+<div class="page-title">
+  <h1>Partnership ROI Calculator</h1>
+  <p>Set your quarterly deal pace and adjust assumptions to see your projected annual return.</p>
+</div>
+
+<div class="main">
+  <div class="panels">
+
+    <!-- Volume -->
+    <div class="panel">
+      <h2>📐 Deal Volume (per year)</h2>
+
+      <div class="field">
+        <div class="field-label">
+          <span>Website Projects per Year</span>
+          <div class="val-box">
+            <input type="number" class="val-input" id="proj-val" value="3" min="0" max="200" step="1">
+          </div>
+        </div>
+        <input type="range" id="projects-per-qtr" min="0" max="40" step="1" value="3">
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>New Retainer Clients per Year</span>
+          <div class="val-box">
+            <input type="number" class="val-input" id="ret-val" value="5" min="0" max="200" step="1">
+          </div>
+        </div>
+        <input type="range" id="retainers-per-qtr" min="0" max="24" step="1" value="5">
+      </div>
+    </div>
+
+    <!-- Assumptions -->
+    <div class="panel">
+      <h2>⚙️ Assumptions (click to edit)</h2>
+
+      <div class="field">
+        <div class="field-label"><span>Avg. Project Revenue</span></div>
+        <div class="dollar-row">
+          <span class="sym">$</span>
+          <input type="number" class="dollar-input" id="avg-project" value="20000" step="1000">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>Avg. Retainer Client (per month)</span></div>
+        <div class="dollar-row">
+          <span class="sym">$</span>
+          <input type="number" class="dollar-input" id="avg-retainer" value="2700" step="100">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>EYStudios Gross Margin</span>
+          <div class="val-box">
+            <input type="number" class="val-input" id="margin-val" value="40" min="1" max="99" step="1">
+            <span class="val-suffix">%</span>
+          </div>
+        </div>
+        <input type="range" id="margin" min="20" max="70" step="5" value="40">
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          <span>EPM Commission Rate</span>
+          <div class="val-box">
+            <input type="number" class="val-input" id="commission-val" value="10" min="1" max="50" step="1">
+            <span class="val-suffix">%</span>
+          </div>
+        </div>
+        <input type="range" id="commission" min="5" max="20" step="1" value="10">
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>EPM Monthly Retainer</span></div>
+        <div class="dollar-row">
+          <span class="sym">$</span>
+          <input type="number" class="dollar-input" id="epm-retainer" value="3500" step="100">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALLOUT -->
+  <div class="breakeven-callout" id="be-callout">
+    <div class="icon" id="be-icon">📊</div>
+    <div class="text" id="be-text">Adjust the inputs above to see your quarterly projection.</div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary-row">
+    <div class="summary-card card-revenue">
+      <div class="lbl">Annual Revenue</div>
+      <div class="amt" id="s-revenue">$0</div>
+      <div class="sub">EPM-sourced</div>
+    </div>
+    <div class="summary-card card-profit">
+      <div class="lbl">Gross Profit</div>
+      <div class="amt" id="s-profit">$0</div>
+      <div class="sub">at your margin %</div>
+    </div>
+    <div class="summary-card card-cost">
+      <div class="lbl">EPM Commission</div>
+      <div class="amt" id="s-commission">$0</div>
+      <div class="sub">annual total</div>
+    </div>
+    <div class="summary-card card-cost">
+      <div class="lbl">EPM Retainer</div>
+      <div class="amt" id="s-retainer-cost">$0</div>
+      <div class="sub">annual total</div>
+    </div>
+    <div class="summary-card card-net-pos" id="s-net-card">
+      <div class="lbl">Net to EYStudios</div>
+      <div class="amt" id="s-net">$0</div>
+      <div class="sub">annual total</div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <h2>📅 Quarterly Breakdown</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Quarter</th>
+          <th>Projects<br>Closed</th>
+          <th>Project<br>Revenue</th>
+          <th>Active<br>Retainers</th>
+          <th>Retainer<br>Revenue</th>
+          <th>Total<br>Revenue</th>
+          <th>Gross<br>Profit</th>
+          <th>EPM<br>Commission</th>
+          <th>EPM<br>Retainer</th>
+          <th>Net to<br>EYStudios</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer-note">
+    Net to EYStudios = Gross Profit − EPM Commission − EPM Retainer &nbsp;|&nbsp;
+    Annual inputs are spread evenly across all 4 quarters.<br>
+    Retainer clients accumulate — clients won early in the year keep paying through Q4.
+    This model covers EPM-sourced revenue only.
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const fmt  = n => '$' + Math.round(n).toLocaleString();
+  const fmtS = n => (n >= 0 ? '+' : '') + fmt(n);
+  const qLabels = ['Q1','Q2','Q3','Q4'];
+  const qColors = ['q1','q2','q3','q4'];
+
+  function getVals() {
+    const projPerYear = Math.max(0, parseInt($('proj-val').value) || 0);
+    const retPerYear  = Math.max(0, parseInt($('ret-val').value)  || 0);
+    return {
+      projPerYear,
+      retPerYear,
+      projPerQtr:  projPerYear / 4,   // evenly spread across quarters
+      retPerQtr:   retPerYear  / 4,
+      avgProject:  parseFloat($('avg-project').value)  || 0,
+      avgRetainer: parseFloat($('avg-retainer').value) || 0,
+      margin:      (parseFloat($('margin-val').value)     || 0) / 100,
+      commission:  (parseFloat($('commission-val').value) || 0) / 100,
+      epmRetainer: parseFloat($('epm-retainer').value) || 0,
+    };
+  }
+
+  function calcQ(q, d) {
+    const projRev     = d.projPerQtr * d.avgProject;
+    const activeRet   = d.retPerQtr * q;
+    const retRev      = activeRet * d.avgRetainer * 3;
+    const totalRev    = projRev + retRev;
+    const grossProfit = totalRev * d.margin;
+    const commission  = totalRev * d.commission;
+    const epmCost     = d.epmRetainer * 3;
+    const net         = grossProfit - commission - epmCost;
+    return { q, projRev, activeRet, retRev, totalRev, grossProfit, commission, epmCost, net };
+  }
+
+  function update() {
+    const d = getVals();
+
+    // Keep sliders in sync with typed values (clamp to slider range)
+    $('projects-per-qtr').value  = Math.min(40, d.projPerYear);
+    $('retainers-per-qtr').value = Math.min(24, d.retPerYear);
+    $('margin').value            = Math.min(70, Math.max(20, Math.round(d.margin * 100)));
+    $('commission').value        = Math.min(20, Math.max(5,  Math.round(d.commission * 100)));
+
+    const quarters = [1,2,3,4].map(q => calcQ(q, d));
+
+    let cumNet = 0, beQ = null;
+    quarters.forEach(r => {
+      cumNet += r.net;
+      if (beQ === null && cumNet >= 0) beQ = r.q;
+    });
+
+    const annRev    = quarters.reduce((s,r) => s + r.totalRev, 0);
+    const annProfit = quarters.reduce((s,r) => s + r.grossProfit, 0);
+    const annComm   = quarters.reduce((s,r) => s + r.commission, 0);
+    const annEPM    = quarters.reduce((s,r) => s + r.epmCost, 0);
+    const annNet    = quarters.reduce((s,r) => s + r.net, 0);
+
+    $('s-revenue').textContent       = fmt(annRev);
+    $('s-profit').textContent        = fmt(annProfit);
+    $('s-commission').textContent    = fmt(annComm);
+    $('s-retainer-cost').textContent = fmt(annEPM);
+    $('s-net').textContent           = fmtS(annNet);
+    $('s-net-card').className        = 'summary-card ' + (annNet >= 0 ? 'card-net-pos' : 'card-net-neg');
+
+    // Callout
+    const callout = $('be-callout');
+    if (d.projPerYear === 0 && d.retPerYear === 0) {
+      callout.style.borderColor = '#e2e8f0';
+      $('be-icon').textContent  = '📊';
+      $('be-text').innerHTML    = 'Adjust the inputs above to see your quarterly projection.';
+    } else if (beQ !== null) {
+      callout.style.borderColor = '#10b981';
+      $('be-icon').textContent  = '✅';
+      $('be-text').innerHTML    = `<strong>Break-even in ${qLabels[beQ-1]}.</strong> At this pace, EYStudios recoups the full cost of the partnership by end of ${qLabels[beQ-1]} and finishes the year with <strong>${fmtS(annNet)}</strong> in net profit.`;
+    } else {
+      callout.style.borderColor = '#ef4444';
+      $('be-icon').textContent  = '⚠️';
+      $('be-text').innerHTML    = `<strong>No break-even in Year 1 at this pace.</strong> Annual net: <strong>${fmtS(annNet)}</strong>. Try increasing deal volume to reach positive territory.`;
+    }
+
+    // Table
+    const tbody = $('tbody');
+    tbody.innerHTML = '';
+    let cumulNet = 0;
+    quarters.forEach(r => {
+      cumulNet += r.net;
+      const isBE     = beQ !== null && r.q === beQ;
+      const isPos    = !isBE && cumulNet > 0;
+      const rowClass = isBE ? 'row-be' : (isPos ? 'row-pos' : 'row-neg');
+      const netClass = isBE ? 'net-be' : (cumulNet >= 0 ? 'net-pos' : 'net-neg');
+      const beBadge  = isBE ? '<span class="be-badge">✓ BREAK-EVEN</span>' : '';
+      const tr = document.createElement('tr');
+      tr.className = rowClass;
+      tr.innerHTML = `
+        <td><div class="q-label"><span class="q-badge ${qColors[r.q-1]}">${qLabels[r.q-1]}</span>${beBadge}</div></td>
+        <td>${+(d.projPerQtr).toFixed(1)}</td>
+        <td>${fmt(r.projRev)}</td>
+        <td>${r.activeRet}</td>
+        <td>${fmt(r.retRev)}</td>
+        <td>${fmt(r.totalRev)}</td>
+        <td>${fmt(r.grossProfit)}</td>
+        <td>${fmt(r.commission)}</td>
+        <td>${fmt(r.epmCost)}</td>
+        <td class="${netClass}">${fmtS(r.net)}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    const tot = document.createElement('tr');
+    tot.className = 'totals-row';
+    tot.innerHTML = `
+      <td>FULL YEAR</td>
+      <td>${d.projPerYear}</td>
+      <td>${fmt(quarters.reduce((s,r)=>s+r.projRev,0))}</td>
+      <td>—</td>
+      <td>${fmt(quarters.reduce((s,r)=>s+r.retRev,0))}</td>
+      <td>${fmt(annRev)}</td>
+      <td>${fmt(annProfit)}</td>
+      <td>${fmt(annComm)}</td>
+      <td>${fmt(annEPM)}</td>
+      <td style="font-size:15px;color:${annNet>=0?'#059669':'#dc2626'}">${fmtS(annNet)}</td>`;
+    tbody.appendChild(tot);
+  }
+
+  // Sliders → update their paired value input (annual), then recalc
+  $('projects-per-qtr').addEventListener('input', () => {
+    $('proj-val').value = $('projects-per-qtr').value;
+    update();
+  });
+  $('retainers-per-qtr').addEventListener('input', () => {
+    $('ret-val').value = $('retainers-per-qtr').value;
+    update();
+  });
+  $('margin').addEventListener('input', () => {
+    $('margin-val').value = $('margin').value;
+    update();
+  });
+  $('commission').addEventListener('input', () => {
+    $('commission-val').value = $('commission').value;
+    update();
+  });
+
+  // Value inputs → update sliders, then recalc
+  $('proj-val').addEventListener('input', update);
+  $('ret-val').addEventListener('input', update);
+  $('margin-val').addEventListener('input', update);
+  $('commission-val').addEventListener('input', update);
+
+  // Dollar inputs
+  ['avg-project','avg-retainer','epm-retainer'].forEach(id => {
+    $(id).addEventListener('input', update);
+  });
+
+  update();
+</script>
+</body>
+</html>
